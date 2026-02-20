@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advanced Optometrist Qualification Assessment</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background-color: #eef2f7;
+    margin: 40px;
+}
+.container {
+    max-width: 900px;
+    margin: auto;
+    background: white;
+    padding: 30px;
+    border-radius: 10px;
+    box-shadow: 0 0 15px rgba(0,0,0,0.1);
+}
+h1 { text-align: center; }
+fieldset {
+    border: 1px solid #ddd;
+    margin-bottom: 20px;
+    padding: 15px;
+    border-radius: 5px;
+}
+legend { font-weight: bold; }
+label {
+    display: block;
+    margin: 5px 0;
+    padding:5px;
+    border-radius:4px;
+}
+.correct { background-color: #d4edda; color: green; font-weight: bold; }
+.wrong { background-color: #f8d7da; color: red; font-weight: bold; text-decoration: underline; }
+button {
+    padding: 12px 20px;
+    font-size: 16px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    background-color: #28a745;
+    color: white;
+}
+button:hover { opacity: 0.9; }
+#clearBtn { background-color: #dc3545; margin-left: 10px; }
+#result {
+    margin-top: 30px;
+    padding: 20px;
+    border-radius: 5px;
+    display: none;
+}
+.prescription-box {
+    background: #f1f1f1;
+    padding: 10px;
+    margin: 10px 0;
+    border-radius: 5px;
+    font-family: monospace;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+<h1>Advanced Optometrist Qualification Assessment</h1>
+<p>Please enter your full name before starting the assessment.</p>
+
+<form id="quizForm">
+<input type="text" id="candidateName" required style="width:100%; padding:8px; font-size:16px; margin-bottom:20px;">
+
+<div id="quizContainer"></div>
+
+<div style="margin-top:20px;">
+    <button type="submit">Submit Assessment</button>
+    <button type="button" id="clearBtn">Clear Form</button>
+</div>
+</form>
+
+<div id="result"></div>
+</div>
+
+<script>
+// QUESTION BANK
+const questionBank = {
+easy:[
+    {q:"Which structure is primarily responsible for aqueous humor drainage?", options:["Canal of Petit","Trabecular Meshwork","Schlemm’s Ligament","Ciliary Sulcus"], answer:1},
+    {q:"A patient with −2.00 DS prescription is classified as:", options:["Myopic","Hyperopic","Presbyopic","Emmetropic"], answer:0},
+],
+medium:[
+    {q:"Increased cup-to-disc ratio is primarily associated with:", options:["Glaucoma","Cataract","Macular Edema","Keratoconus"], answer:0},
+    {q:"Which visual field defect is characteristic of pituitary adenoma?", options:["Bitemporal Hemianopia","Central Scotoma","Homonymous Hemianopia","Altitudinal Defect"], answer:0},
+],
+hard:[
+    {q:"In keratoconus management, which topographic pattern is most typical?", options:["Inferior steepening with asymmetric bowtie","Uniform corneal flattening","Symmetric spherical pattern","Superior corneal thinning"], answer:0},
+    {q:"A relative afferent pupillary defect (RAPD) indicates:", options:["Optic nerve dysfunction","Retinal detachment only","Refractive error","Cataract formation"], answer:0},
+    {q:"Which retinal layer is first affected in diabetic macular edema?", options:["Outer nuclear layer","Inner plexiform layer","Ganglion cell layer","Photoreceptor layer"], answer:1},
+    {q:"In managing angle-closure glaucoma, the immediate treatment is:", options:["Topical beta-blocker","Laser peripheral iridotomy","Intravitreal injection","Eyedrops only"], answer:1},
+    {q:"Which optic nerve finding is classic in optic neuritis?", options:["Pale disc","Swollen disc with pain on movement","Cupped disc","Normal disc always"], answer:1},
+    {q:"Best initial test for suspected retinal detachment:", options:["Optical coherence tomography (OCT)","B-scan ultrasonography","Visual field test","Fundus photography"], answer:1},
+    {q:"Which systemic condition is most commonly associated with central serous retinopathy?", options:["Hypertension","Diabetes","Asthma","Hypothyroidism"], answer:0},
+    {q:"Preferred lens type for high myopia correction with minimal distortion:", options:["Aspheric lenses","Spherical lenses","Bifocal lenses","Plano lenses"], answer:0},
+    {q:"Which test differentiates between open-angle and angle-closure glaucoma?", options:["Gonioscopy","Tonometry","Visual acuity","Fundus examination"], answer:0},
+    {q:"Most common cause of sudden monocular vision loss in elderly:", options:["Central retinal artery occlusion","Glaucoma","Cataract","Macular degeneration"], answer:0}
+],
+prescriptions:[
+    {q:"Interpret the following prescription:", data:"OD: -2.50 DS 0.50 DC x 180\nOS: -1.75 DS 0.25 DC x 90", options:["OD Myopic, OS Myopic","OD Hyperopic, OS Myopic","OD Myopic, OS Hyperopic","OD Emmetropic, OS Emmetropic"], answer:0},
+    {q:"Interpret the following prescription:", data:"OD: +2.00 DS\nOS: +1.50 DS", options:["OD Hyperopic, OS Hyperopic","OD Myopic, OS Hyperopic","OD Hyperopic, OS Myopic","OD Emmetropic, OS Emmetropic"], answer:0},
+    {q:"Interpret the following prescription:", data:"OD: -3.00 DS 1.00 DC x 90\nOS: -2.50 DS 0.50 DC x 180", options:["Both Myopic with astigmatism","OD Hyperopic, OS Myopic","Both Hyperopic","OD Emmetropic, OS Myopic"], answer:0},
+    {q:"Interpret the following prescription:", data:"OD: +3.00 DS -0.50 DC x 180\nOS: +2.50 DS -0.25 DC x 90", options:["Both Hyperopic with astigmatism","OD Myopic, OS Hyperopic","OD Hyperopic, OS Myopic","Both Emmetropic"], answer:0},
+    {q:"Interpret the following prescription:", data:"OD: -4.00 DS 2.00 DC x 45\nOS: -3.50 DS 1.50 DC x 135", options:["Both Myopic with high astigmatism","OD Hyperopic, OS Myopic","Both Hyperopic","OD Emmetropic, OS Myopic"], answer:0},
+    {q:"Interpret the following prescription:", data:"OD: +1.25 DS 0.50 DC x 90\nOS: +1.50 DS 0.75 DC x 180", options:["Both Hyperopic with moderate astigmatism","OD Myopic, OS Hyperopic","OD Hyperopic, OS Myopic","Both Emmetropic"], answer:0},
+    {q:"Interpret the following prescription:", data:"OD: -5.00 DS\nOS: -4.50 DS", options:["Both high myopia","OD Hyperopic, OS Myopic","Both Hyperopic","OD Emmetropic, OS Myopic"], answer:0},
+    {q:"Interpret the following prescription:", data:"OD: +2.50 DS 1.25 DC x 160\nOS: +2.00 DS 1.00 DC x 80", options:["Both Hyperopic with astigmatism","OD Myopic, OS Hyperopic","OD Hyperopic, OS Myopic","Both Emmetropic"], answer:0}
+]
+};
+
+// get random questions
+function getRandomQuestions(arr,count){ return arr.sort(()=>0.5-Math.random()).slice(0,count); }
+
+// load quiz
+function loadQuiz(){
+    const container=document.getElementById("quizContainer");
+    container.innerHTML="";
+
+    let currentQuestions=[
+        ...getRandomQuestions(questionBank.easy,1),
+        ...getRandomQuestions(questionBank.medium,1),
+        ...getRandomQuestions(questionBank.hard,2),
+        ...getRandomQuestions(questionBank.prescriptions,2)
+    ];
+
+    currentQuestions.forEach((item,i)=>{
+        let fieldset=document.createElement("fieldset");
+        let prescriptionHTML=item.data?`<div class="prescription-box">${item.data}</div>`:"";
+        fieldset.innerHTML=`<legend>${i+1}. ${item.q}</legend>${prescriptionHTML}`;
+        item.options.forEach((opt,j)=>{
+            fieldset.innerHTML+=`<label><input type="radio" name="q${i}" value="${j}" required> ${opt}</label>`;
+        });
+        container.appendChild(fieldset);
+    });
+
+    return currentQuestions;
+}
+
+let currentQuestions=loadQuiz();
+
+// submit
+document.getElementById("quizForm").addEventListener("submit",function(e){
+    e.preventDefault();
+    const name=document.getElementById("candidateName").value.trim();
+    if(!name){ alert("Enter your full name."); return; }
+
+    let totalScore=0;
+    const resultDiv=document.getElementById("result");
+    resultDiv.style.display="block";
+
+    currentQuestions.forEach((item,i)=>{
+        const selected=document.querySelector(`input[name="q${i}"]:checked`);
+        const options=document.querySelectorAll(`input[name="q${i}"]`);
+        options.forEach(opt=>{
+            const label=opt.parentElement;
+            label.classList.remove("correct","wrong");
+            if(parseInt(opt.value)===item.answer) label.classList.add("correct");
+            if(opt.checked && parseInt(opt.value)!==item.answer) label.classList.add("wrong");
+        });
+        if(selected && parseInt(selected.value)===item.answer) totalScore++;
+    });
+
+    let evaluation="";
+    if(totalScore<=2){ resultDiv.style.background="#f8d7da"; evaluation="Needs Improvement";}
+    else if(totalScore<=5){ resultDiv.style.background="#fff3cd"; evaluation="Intermediate Knowledge";}
+    else{ resultDiv.style.background="#d4edda"; evaluation="Excellent Knowledge";}
+
+    resultDiv.innerHTML=`
+        <h2>Assessment Result</h2>
+        <p><strong>Candidate:</strong> ${name}</p>
+        <p><strong>Score:</strong> ${totalScore} / ${currentQuestions.length}</p>
+        <p><strong>Evaluation:</strong> ${evaluation}</p>
+        <p><em>Correct answers are green, wrong selections are underlined in red.</em></p>
+    `;
+});
+
+// clear form + load new questions
+document.getElementById("clearBtn").addEventListener("click",function(){
+    document.getElementById("quizForm").reset();
+    document.getElementById("result").style.display="none";
+    document.getElementById("result").innerHTML="";
+    currentQuestions=loadQuiz();
+});
+</script>
+</body>
+</html>
